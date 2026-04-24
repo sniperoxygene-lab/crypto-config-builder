@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Crypto Config Builder</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Syne:wght@400;600;700;800&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #020817;
+    --surface: rgba(255,255,255,0.04);
+    --border: rgba(255,255,255,0.08);
+    --cyan: #22d3ee;
+    --cyan-dim: rgba(34,211,238,0.15);
+    --cyan-border: rgba(34,211,238,0.3);
+    --emerald: #34d399;
+    --emerald-dim: rgba(52,211,153,0.15);
+    --slate-200: #e2e8f0;
+    --slate-300: #cbd5e1;
+    --slate-400: #94a3b8;
+    --slate-500: #64748b;
+    --slate-900: #0f172a;
+    --text: #f1f5f9;
+    --radius: 18px;
+    --radius-sm: 12px;
+    --radius-full: 9999px;
+  }
+
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'Syne', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+
+  /* Background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(34,211,238,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(34,211,238,0.03) 1px, transparent 1px);
+    background-size: 48px 48px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  main {
+    position: relative;
+    z-index: 1;
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 32px 20px 64px;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+
+  /* Header */
+  .header {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px 32px;
+    backdrop-filter: blur(12px);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  .header-left { display: flex; flex-direction: column; gap: 8px; }
+  .header-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--cyan-dim);
+    border: 1px solid var(--cyan-border);
+    color: var(--cyan);
+    border-radius: var(--radius-full);
+    padding: 4px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    width: fit-content;
+  }
+  .header h1 {
+    font-size: clamp(22px, 3vw, 32px);
+    font-weight: 800;
+    color: #fff;
+    letter-spacing: -0.03em;
+  }
+  .header p { font-size: 14px; color: var(--slate-400); }
+  .btn-reset {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid var(--border);
+    color: var(--slate-300);
+    border-radius: var(--radius-sm);
+    padding: 8px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    font-family: 'Syne', sans-serif;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn-reset:hover { background: rgba(255,255,255,0.10); color: #fff; }
+
+  /* Grid layout */
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+  @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+
+  /* Cards */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .card-header { display: flex; flex-direction: column; gap: 6px; }
+  .card-header h2 {
+    font-size: 18px;
+    font-weight: 700;
+    color: #fff;
+    letter-spacing: -0.02em;
+  }
+  .card-header p { font-size: 13px; color: var(--slate-400); line-height: 1.5; }
+
+  /* Input row */
+  .input-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 10px;
+    align-items: center;
+  }
+  .input-row.triple { grid-template-columns: 0.8fr 1.2fr auto; }
+  @media (max-width: 600px) {
+    .input-row, .input-row.triple { grid-template-columns: 1fr; }
+  }
+
+  input[type="text"] {
+    background: rgba(0,0,0,0.4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 14px;
+    font-size: 13px;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.15s;
+    width: 100%;
+  }
+  input[type="text"]::placeholder { color: var(--slate-500); }
+  input[type="text"]:focus { border-color: var(--cyan); }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border: none;
+    border-radius: var(--radius-sm);
+    padding: 10px 16px;
+    font-size: 13px;
+    font-weight: 700;
+    font-family: 'Syne', sans-serif;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .btn-add {
+    background: var(--emerald);
+    color: #0f1f19;
+  }
+  .btn-add:hover { background: #6ee7b7; transform: translateY(-1px); }
+
+  .btn-action {
+    background: var(--cyan);
+    color: #0c1a1f;
+  }
+  .btn-action:hover { background: #67e8f9; }
+
+  .btn-secondary {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid var(--border);
+    color: var(--slate-300);
+  }
+  .btn-secondary:hover { background: rgba(255,255,255,0.10); color: #fff; }
+
+  /* Chips / tags */
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-full);
+    padding: 5px 13px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--slate-200);
+    cursor: pointer;
+    transition: all 0.12s;
+    font-family: 'JetBrains Mono', monospace;
+    user-select: none;
+  }
+  .chip:hover { border-color: rgba(255,255,255,0.2); background: rgba(255,255,255,0.09); }
+  .chip.active {
+    background: var(--cyan);
+    border-color: var(--cyan);
+    color: #0c1a1f;
+    font-weight: 700;
+  }
+
+  /* Select-all row */
+  .select-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .btn-xs {
+    padding: 4px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    border-radius: 8px;
+    font-family: 'Syne', sans-serif;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: rgba(255,255,255,0.05);
+    color: var(--slate-300);
+    transition: all 0.12s;
+  }
+  .btn-xs:hover { background: rgba(255,255,255,0.1); color: #fff; }
+
+  /* Envelope range cards */
+  .env-card {
+    background: rgba(0,0,0,0.3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 14px 16px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .env-card:hover { border-color: rgba(255,255,255,0.15); }
+  .env-card.active {
+    border-color: var(--cyan);
+    background: var(--cyan-dim);
+    box-shadow: 0 0 16px rgba(34,211,238,0.08);
+  }
+  .env-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .env-card-meta { display: flex; align-items: center; gap: 8px; }
+  .env-label {
+    font-size: 11px;
+    font-weight: 700;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 2px 8px;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--slate-300);
+  }
+  .env-count { font-size: 12px; color: var(--slate-400); }
+  .env-tick {
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.08);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px;
+    color: var(--slate-400);
+    transition: all 0.15s;
+  }
+  .env-card.active .env-tick {
+    background: var(--cyan);
+    color: #0c1a1f;
+  }
+  .env-values {
+    font-size: 12px;
+    color: var(--slate-400);
+    font-family: 'JetBrains Mono', monospace;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Output section */
+  .output-section {
+    background: rgba(0,0,0,0.5);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .output-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .output-header h2 { font-size: 18px; font-weight: 700; color: #fff; }
+  .output-header p { font-size: 13px; color: var(--slate-400); }
+  .output-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  pre {
+    background: #000;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 20px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--cyan);
+    overflow-x: auto;
+    white-space: pre;
+    min-height: 80px;
+    max-height: 420px;
+    overflow-y: auto;
+    line-height: 1.7;
+  }
+  pre.empty { color: var(--slate-500); font-style: italic; }
+
+  /* Summary row */
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 12px;
+  }
+  .summary-card {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+  }
+  .summary-card .label { font-size: 10px; letter-spacing: 0.15em; text-transform: uppercase; color: var(--slate-500); margin-bottom: 4px; }
+  .summary-card .value { font-size: 22px; font-weight: 800; color: #fff; font-family: 'JetBrains Mono', monospace; }
+  .summary-card .sub { font-size: 11px; color: var(--slate-400); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* Divider */
+  .divider { height: 1px; background: var(--border); margin: 4px 0; }
+
+  /* Copy feedback */
+  .btn-copy.copied { background: var(--emerald-dim); border-color: var(--emerald); color: var(--emerald); }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.2); }
+
+  /* Envelope grid */
+  .env-grid { display: flex; flex-direction: column; gap: 10px; }
+
+  /* Full-width section */
+  .full-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+  }
+</style>
+</head>
+<body>
+<main>
+
+  <!-- HEADER -->
+  <header class="header">
+    <div class="header-left">
+      <span class="header-badge">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/></svg>
+        Crypto Config Builder
+      </span>
+      <h1>Générateur de configuration</h1>
+      <p>Configure tes paires, enveloppes et MA Windows — génère le bloc Python prêt à copier.</p>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <label class="btn btn-action" style="cursor:pointer;" title="Importer un fichier qualified_pairs.json">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        Importer JSON
+        <input type="file" accept=".json" style="display:none;" onchange="importJSON(event)"/>
+      </label>
+      <button class="btn btn-reset" onclick="resetAll()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+        Réinitialiser
+      </button>
+    </div>
+  </header>
+
+  <!-- SECTION 1 + 2: Cryptos & Enveloppes -->
+  <div class="grid-2">
+
+    <!-- Section 1: Cryptos -->
+    <div class="card">
+      <div class="card-header">
+        <h2>1. Choix des cryptos</h2>
+        <p>Clique pour sélectionner ou retirer des paires. Tu peux aussi en ajouter manuellement.</p>
+      </div>
+      <div class="select-row">
+        <button class="btn-xs" onclick="selectAllPairs()">Tout sélectionner</button>
+        <button class="btn-xs" onclick="deselectAllPairs()">Tout désélectionner</button>
+      </div>
+      <div class="input-row">
+        <input type="text" id="pair-input" placeholder="Ex: PEPE/USDT, SEI/USDT" onkeydown="if(event.key==='Enter')addPairs()"/>
+        <button class="btn btn-add" onclick="addPairs()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+          Ajouter
+        </button>
+      </div>
+      <div class="chips" id="pairs-chips"></div>
+    </div>
+
+    <!-- Section 2: Test Enveloppes -->
+    <div class="card">
+      <div class="card-header">
+        <h2>2. Test envelopes</h2>
+        <p>Sélectionne rapidement 3, 4, 5, 6… ou ajoute tes propres valeurs.</p>
+      </div>
+      <div class="input-row">
+        <input type="text" id="env-input" placeholder="Ex: 11, 12, 15" onkeydown="if(event.key==='Enter')addEnvs()"/>
+        <button class="btn btn-add" onclick="addEnvs()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+          Ajouter
+        </button>
+      </div>
+      <div class="chips" id="env-chips"></div>
+    </div>
+
+  </div>
+
+  <!-- SECTION 3 + 4: MA Windows & Enveloppes range -->
+  <div class="grid-2">
+
+    <!-- Section 3: MA Windows -->
+    <div class="card">
+      <div class="card-header">
+        <h2>3. MA Windows</h2>
+        <p>Même logique : clique, décoche, ajoute des fenêtres personnalisées.</p>
+      </div>
+      <div class="input-row">
+        <input type="text" id="ma-input" placeholder="Ex: 16, 18, 24" onkeydown="if(event.key==='Enter')addMAs()"/>
+        <button class="btn btn-add" onclick="addMAs()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+          Ajouter
+        </button>
+      </div>
+      <div class="chips" id="ma-chips"></div>
+    </div>
+
+    <!-- Section 4: Enveloppes range -->
+    <div class="card">
+      <div class="card-header">
+        <h2>4. Enveloppes range</h2>
+        <p>Clique sur les ranges à garder ou ajoute un nouveau range avec un label et une liste de valeurs.</p>
+      </div>
+      <div class="input-row triple">
+        <input type="text" id="env-range-label" placeholder="Label ex: E6"/>
+        <input type="text" id="env-range-values" placeholder="Ex: 0.25, 0.26, 0.27" onkeydown="if(event.key==='Enter')addEnvRange()"/>
+        <button class="btn btn-add" onclick="addEnvRange()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+          Ajouter
+        </button>
+      </div>
+      <div class="env-grid" id="env-ranges-list"></div>
+    </div>
+
+  </div>
+
+  <!-- SUMMARY -->
+  <div class="full-card">
+    <div class="card-header" style="margin-bottom:16px;">
+      <h2>Résumé rapide</h2>
+    </div>
+    <div class="summary-grid" id="summary-grid"></div>
+  </div>
+
+  <!-- OUTPUT: PAIRS_CONFIG -->
+  <div class="output-section">
+    <div class="output-header">
+      <div>
+        <h2>Configuration générée — <code style="color:var(--cyan);font-size:14px;font-family:'JetBrains Mono',monospace;">PAIRS_CONFIG</code></h2>
+        <p>Bloc Python prêt à copier-coller.</p>
+      </div>
+      <div class="output-actions">
+        <button class="btn btn-action" onclick="generateConfig()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          Générer la config
+        </button>
+        <button class="btn btn-secondary btn-copy" id="copy-config-btn" onclick="copyConfig()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+          Copier
+        </button>
+      </div>
+    </div>
+    <pre id="config-output" class="empty"># Clique sur "Générer la config" pour voir le résultat ici.</pre>
+  </div>
+
+  <!-- OUTPUT: coin_to_dl -->
+  <div class="output-section">
+    <div class="output-header">
+      <div>
+        <h2>Liste <code style="color:var(--cyan);font-size:14px;font-family:'JetBrains Mono',monospace;">coin_to_dl</code> générée</h2>
+        <p>Génère uniquement la liste des paires sélectionnées.</p>
+      </div>
+      <div class="output-actions">
+        <button class="btn btn-action" onclick="generateCoinList()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          Générer coin_to_dl
+        </button>
+        <button class="btn btn-secondary btn-copy" id="copy-coins-btn" onclick="copyCoinList()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+          Copier
+        </button>
+      </div>
+    </div>
+    <pre id="coins-output" class="empty"># Clique sur "Générer coin_to_dl" pour voir la liste ici.</pre>
+  </div>
+
+</main>
+
+<script>
+// ─── DATA ─────────────────────────────────────────────────────────────────────
+
+const ALL_PAIRS = [
+  "BTC/USDT","ETH/USDT","BNB/USDT","NEO/USDT","LTC/USDT","ADA/USDT","XRP/USDT",
+  "IOTA/USDT","XLM/USDT","TRX/USDT","ETC/USDT","LINK/USDT","FET/USDT","ZEC/USDT",
+  "DASH/USDT","ATOM/USDT","ALGO/USDT","DOGE/USDT","HBAR/USDT","STX/USDT","BCH/USDT",
+  "FTT/USDT","OGN/USDT","XMR/USDT","BNT/USDT","COMP/USDT","ZEN/USDT","SNX/USDT",
+  "SOL/USDT","MKR/USDT","SUSHI/USDT","SAND/USDT","CRV/USDT","DOT/USDT","RSR/USDT",
+  "PAXG/USDT","TRB/USDT","RUNE/USDT","UMA/USDT","UNI/USDT","BLZ/USDT","AVAX/USDT",
+  "FTM/USDT","NEAR/USDT","AAVE/USDT","FIL/USDT","INJ/USDT","MATIC/USDT","AXS/USDT",
+  "STRAX/USDT","CELO/USDT","CAKE/USDT","SUPER/USDT","CFX/USDT","ICP/USDT","AR/USDT",
+  "MINA/USDT","REQ/USDT","RNDR/USDT","DYDX/USDT","GALA/USDT","ILV/USDT","YGG/USDT",
+  "ENS/USDT","PEOPLE/USDT","IMX/USDT","GMT/USDT","APE/USDT","LDO/USDT","ARB/USDT",
+  "OP/USDT","STG/USDT","GMX/USDT","POLYX/USDT","APT/USDT","FXS/USDT","USTC/USDT",
+  "GAS/USDT","RDNT/USDT","SUI/USDT","MAV/USDT","PENDLE/USDT","WLD/USDT","CYBER/USDT",
+  "SEI/USDT","ARK/USDT","LOOM/USDT","ORBS/USDT","BSV/USDT","TIA/USDT","MEME/USDT",
+  "ORDI/USDT","BADGER/USDT","NTRN/USDT","KAS/USDT","BLUR/USDT","JTO/USDT","ACE/USDT",
+  "AI/USDT","XAI/USDT","MANTA/USDT","ALT/USDT","JUP/USDT","PYTH/USDT","ZETA/USDT",
+  "DYM/USDT","OM/USDT","PIXEL/USDT","STRK/USDT","WIF/USDT","MYRO/USDT","BOME/USDT",
+  "ETHFI/USDT","ENA/USDT","W/USDT","TNSR/USDT"
+];
+
+const DEFAULT_ENVS = [3,4,5,6,7,8,9,10];
+const DEFAULT_MA   = [2,3,4,5,6,7,8,9,10,12,14,20];
+const DEFAULT_ENV_RANGES = [
+  { id:"E1", label:"E1", values:[0.02,0.03,0.04,0.05,0.06,0.07,0.08,0.09,0.10,0.11,0.12] },
+  { id:"E2", label:"E2", values:[0.05,0.06,0.07,0.08,0.09,0.10,0.11,0.12,0.13,0.14,0.15] },
+  { id:"E3", label:"E3", values:[0.10,0.11,0.12,0.13,0.14,0.15,0.16,0.17,0.18,0.19,0.20] },
+  { id:"E4", label:"E4", values:[0.15,0.16,0.17,0.18,0.19,0.20,0.21,0.22,0.23,0.24,0.25] },
+  { id:"E5", label:"E5", values:[0.20,0.21,0.22,0.23,0.24,0.25,0.26,0.27,0.28,0.29,0.30] },
+];
+
+// ─── STATE ────────────────────────────────────────────────────────────────────
+
+let state = {};
+
+function initState() {
+  state = {
+    allPairs: [...ALL_PAIRS],
+    selectedPairs: ["BTC/USDT","ETH/USDT","ADA/USDT"],
+    allEnvs: [...DEFAULT_ENVS],
+    selectedEnvs: [3,4,5],
+    allMA: [...DEFAULT_MA],
+    selectedMA: [4,5,6,7,8,9,10],
+    envRanges: DEFAULT_ENV_RANGES.map(e => ({...e, values:[...e.values]})),
+    selectedRanges: ["E1","E2","E3"],
+    configOutput: "",
+    coinsOutput: "",
+  };
+}
+
+// ─── HELPERS ─────────────────────────────────────────────────────────────────
+
+function fmtVal(v) { return Number(v.toFixed(2)).toString(); }
+function parseNums(str) {
+  return [...new Set(
+    str.split(",").map(s=>s.trim()).filter(Boolean).map(Number).filter(n=>!isNaN(n))
+  )].sort((a,b)=>a-b);
+}
+function sortedUniq(arr) { return [...new Set(arr)].sort((a,b)=>a-b); }
+function sortedUniqStr(arr) { return [...new Set(arr)].sort(); }
+
+// ─── RENDER ──────────────────────────────────────────────────────────────────
+
+function renderPairs() {
+  const el = document.getElementById('pairs-chips');
+  el.innerHTML = '';
+  state.allPairs.forEach(p => {
+    const active = state.selectedPairs.includes(p);
+    const chip = document.createElement('span');
+    chip.className = 'chip' + (active ? ' active' : '');
+    chip.textContent = p;
+    chip.onclick = () => togglePair(p);
+    el.appendChild(chip);
+  });
+}
+
+function renderEnvs() {
+  const el = document.getElementById('env-chips');
+  el.innerHTML = '';
+  state.allEnvs.forEach(v => {
+    const active = state.selectedEnvs.includes(v);
+    const chip = document.createElement('span');
+    chip.className = 'chip' + (active ? ' active' : '');
+    chip.textContent = v;
+    chip.onclick = () => toggleEnv(v);
+    el.appendChild(chip);
+  });
+}
+
+function renderMAs() {
+  const el = document.getElementById('ma-chips');
+  el.innerHTML = '';
+  state.allMA.forEach(v => {
+    const active = state.selectedMA.includes(v);
+    const chip = document.createElement('span');
+    chip.className = 'chip' + (active ? ' active' : '');
+    chip.textContent = v;
+    chip.onclick = () => toggleMA(v);
+    el.appendChild(chip);
+  });
+}
+
+function renderEnvRanges() {
+  const el = document.getElementById('env-ranges-list');
+  el.innerHTML = '';
+  state.envRanges.forEach(r => {
+    const active = state.selectedRanges.includes(r.id);
+    const card = document.createElement('div');
+    card.className = 'env-card' + (active ? ' active' : '');
+    card.onclick = () => toggleRange(r.id);
+    const preview = '[' + r.values.map(fmtVal).join(', ') + ']';
+    card.innerHTML = `
+      <div class="env-card-header">
+        <div class="env-meta" style="display:flex;align-items:center;gap:8px;">
+          <span class="env-label">${r.label}</span>
+          <span class="env-count">${r.values.length} valeurs</span>
+        </div>
+        <div class="env-tick">${active ? '✓' : '✕'}</div>
+      </div>
+      <div class="env-values">${preview}</div>
+    `;
+    el.appendChild(card);
+  });
+}
+
+function renderSummary() {
+  const sp = state.selectedPairs;
+  const se = state.selectedEnvs;
+  const sm = state.selectedMA;
+  const sr = state.envRanges.filter(r => state.selectedRanges.includes(r.id));
+  const total = sp.length * se.length * sm.length;
+  const el = document.getElementById('summary-grid');
+  el.innerHTML = `
+    <div class="summary-card">
+      <div class="label">Paires</div>
+      <div class="value">${sp.length}</div>
+      <div class="sub">${sp.slice(0,3).map(p=>p.split('/')[0]).join(', ')}${sp.length>3?'…':''}</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Test envelopes</div>
+      <div class="value">${se.length}</div>
+      <div class="sub">[${se.join(', ')}]</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">MA Windows</div>
+      <div class="value">${sm.length}</div>
+      <div class="sub">[${sm.join(', ')}]</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Env ranges</div>
+      <div class="value">${sr.length}</div>
+      <div class="sub">${sr.map(r=>r.label).join(', ') || '—'}</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Combos</div>
+      <div class="value">${total.toLocaleString()}</div>
+      <div class="sub">paires × envs × MA</div>
+    </div>
+  `;
+}
+
+function renderAll() {
+  renderPairs();
+  renderEnvs();
+  renderMAs();
+  renderEnvRanges();
+  renderSummary();
+}
+
+// ─── TOGGLE ───────────────────────────────────────────────────────────────────
+
+function togglePair(p) {
+  if (state.selectedPairs.includes(p))
+    state.selectedPairs = state.selectedPairs.filter(x => x !== p);
+  else
+    state.selectedPairs = sortedUniqStr([...state.selectedPairs, p]);
+  renderPairs(); renderSummary();
+}
+function toggleEnv(v) {
+  if (state.selectedEnvs.includes(v))
+    state.selectedEnvs = state.selectedEnvs.filter(x => x !== v);
+  else
+    state.selectedEnvs = sortedUniq([...state.selectedEnvs, v]);
+  renderEnvs(); renderSummary();
+}
+function toggleMA(v) {
+  if (state.selectedMA.includes(v))
+    state.selectedMA = state.selectedMA.filter(x => x !== v);
+  else
+    state.selectedMA = sortedUniq([...state.selectedMA, v]);
+  renderMAs(); renderSummary();
+}
+function toggleRange(id) {
+  if (state.selectedRanges.includes(id))
+    state.selectedRanges = state.selectedRanges.filter(x => x !== id);
+  else
+    state.selectedRanges = [...state.selectedRanges, id];
+  renderEnvRanges(); renderSummary();
+}
+
+// ─── ADD ─────────────────────────────────────────────────────────────────────
+
+function addPairs() {
+  const input = document.getElementById('pair-input');
+  const raw = input.value.split(',').map(s => s.trim().toUpperCase()).filter(Boolean);
+  if (!raw.length) return;
+  const newPairs = raw.map(p => p.includes('/') ? p : p + '/USDT');
+  state.allPairs = sortedUniqStr([...state.allPairs, ...newPairs]);
+  state.selectedPairs = sortedUniqStr([...state.selectedPairs, ...newPairs]);
+  input.value = '';
+  renderPairs(); renderSummary();
+}
+
+function addEnvs() {
+  const input = document.getElementById('env-input');
+  const nums = parseNums(input.value);
+  if (!nums.length) return;
+  state.allEnvs = sortedUniq([...state.allEnvs, ...nums]);
+  state.selectedEnvs = sortedUniq([...state.selectedEnvs, ...nums]);
+  input.value = '';
+  renderEnvs(); renderSummary();
+}
+
+function addMAs() {
+  const input = document.getElementById('ma-input');
+  const nums = parseNums(input.value);
+  if (!nums.length) return;
+  state.allMA = sortedUniq([...state.allMA, ...nums]);
+  state.selectedMA = sortedUniq([...state.selectedMA, ...nums]);
+  input.value = '';
+  renderMAs(); renderSummary();
+}
+
+function addEnvRange() {
+  const labelEl = document.getElementById('env-range-label');
+  const valEl   = document.getElementById('env-range-values');
+  const values  = parseNums(valEl.value);
+  if (!values.length) return;
+  const label   = labelEl.value.trim() || `E${state.envRanges.length + 1}`;
+  const id      = `${label}-${values.join('-')}`;
+
+  // If same id already exists, just select it
+  if (state.envRanges.some(r => r.id === id)) {
+    if (!state.selectedRanges.includes(id))
+      state.selectedRanges = [...state.selectedRanges, id];
+  } else {
+    state.envRanges.push({ id, label, values });
+    state.selectedRanges = [...state.selectedRanges, id];
+  }
+  labelEl.value = '';
+  valEl.value = '';
+  renderEnvRanges(); renderSummary();
+}
+
+// ─── SELECT ALL / NONE ────────────────────────────────────────────────────────
+
+function selectAllPairs()   { state.selectedPairs = [...state.allPairs]; renderPairs(); renderSummary(); }
+function deselectAllPairs() { state.selectedPairs = []; renderPairs(); renderSummary(); }
+
+// ─── GENERATE ─────────────────────────────────────────────────────────────────
+
+function generateConfig() {
+  const pairs   = [...state.selectedPairs].sort();
+  const envs    = [...state.selectedEnvs];
+  const mas     = [...state.selectedMA];
+  const ranges  = state.envRanges.filter(r => state.selectedRanges.includes(r.id));
+
+  if (!pairs.length || !envs.length || !mas.length || !ranges.length) {
+    setOutput('config', '# Sélectionne au moins une paire, des enveloppes, des MA Windows et un env range.');
+    return;
+  }
+
+  const blocks = pairs.map(pair => {
+    const envLine  = envs.join(', ');
+    const maLine   = mas.join(', ');
+    const rangeLns = ranges.map((r, i) =>
+      `            [${r.values.map(fmtVal).join(', ')}], # ${r.label || `E${i+1}`}`
+    ).join('\n');
+    return `    # --- CONFIGURATION ${pair} ---\n    {\n        "pair": "${pair}",\n        "test_envelopes": [${envLine}],\n        "ma_windows": [${maLine}],\n        "env_ranges": [\n${rangeLns}\n        ]\n    }`;
+  });
+
+  const out = `PAIRS_CONFIG = [\n${blocks.join(',\n\n')}\n]`;
+  setOutput('config', out);
+}
+
+function generateCoinList() {
+  const pairs = [...state.selectedPairs].sort();
+  if (!pairs.length) {
+    setOutput('coins', '# Sélectionne au moins une paire pour générer coin_to_dl.');
+    return;
+  }
+  const lines = pairs.map(p => `    "${p}",`).join('\n');
+  setOutput('coins', `coin_to_dl = [\n${lines}\n]`);
+}
+
+function setOutput(type, text) {
+  const pre = document.getElementById(type === 'config' ? 'config-output' : 'coins-output');
+  pre.textContent = text;
+  pre.classList.remove('empty');
+}
+
+// ─── COPY ─────────────────────────────────────────────────────────────────────
+
+async function copyConfig() {
+  const text = document.getElementById('config-output').textContent;
+  if (!text || document.getElementById('config-output').classList.contains('empty')) return;
+  await navigator.clipboard.writeText(text);
+  flashCopy('copy-config-btn');
+}
+
+async function copyCoinList() {
+  const text = document.getElementById('coins-output').textContent;
+  if (!text || document.getElementById('coins-output').classList.contains('empty')) return;
+  await navigator.clipboard.writeText(text);
+  flashCopy('copy-coins-btn');
+}
+
+function flashCopy(btnId) {
+  const btn = document.getElementById(btnId);
+  btn.classList.add('copied');
+  btn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg> Copié !`;
+  setTimeout(() => {
+    btn.classList.remove('copied');
+    btn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg> Copier`;
+  }, 1800);
+}
+
+// ─── IMPORT JSON ─────────────────────────────────────────────────────────────
+
+function importJSON(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (!Array.isArray(data)) throw new Error('Format invalide');
+
+      const imported = data.map(entry => {
+        const sym = entry.hyperliquid_symbol;
+        if (!sym) return null;
+        // k prefix → 1000PREFIX/USDT
+        const formatted = sym.startsWith('k')
+          ? `1000${sym.slice(1)}/USDT`
+          : `${sym}/USDT`;
+        return formatted;
+      }).filter(Boolean);
+
+      if (!imported.length) throw new Error('Aucune paire trouvée');
+
+      // Merge into allPairs, deselect all, select imported
+      state.allPairs = sortedUniqStr([...state.allPairs, ...imported]);
+      state.selectedPairs = sortedUniqStr(imported);
+      renderPairs();
+      renderSummary();
+
+      // Reset file input so same file can be re-imported
+      event.target.value = '';
+    } catch (err) {
+      alert('Erreur import JSON : ' + err.message);
+    }
+  };
+  reader.readAsText(file);
+}
+
+// ─── RESET ───────────────────────────────────────────────────────────────────
+
+function resetAll() {
+  initState();
+  document.getElementById('config-output').textContent = '# Clique sur "Générer la config" pour voir le résultat ici.';
+  document.getElementById('config-output').classList.add('empty');
+  document.getElementById('coins-output').textContent = '# Clique sur "Générer coin_to_dl" pour voir la liste ici.';
+  document.getElementById('coins-output').classList.add('empty');
+  renderAll();
+}
+
+// ─── BOOT ────────────────────────────────────────────────────────────────────
+
+initState();
+renderAll();
+</script>
+</body>
+</html>
